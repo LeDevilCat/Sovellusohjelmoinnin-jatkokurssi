@@ -9,7 +9,7 @@ import kotlinx.coroutines.launch
 
 class TodoViewModel : ViewModel() {
 
-    var todo by mutableStateOf<Todo?>(null)
+    var todos by mutableStateOf<List<Todo>>(emptyList())
         private set
 
     var isLoading by mutableStateOf(false)
@@ -18,14 +18,14 @@ class TodoViewModel : ViewModel() {
     var errorMessage by mutableStateOf<String?>(null)
         private set
 
-    fun loadTodo() {
+    fun loadTodos() {
         viewModelScope.launch {
             isLoading = true
             errorMessage = null
             try {
-                todo = TodoApi.retrofitService.getTodo()
+                todos = TodoApi.retrofitService.getTodos().take(20)
             } catch (e: Exception) {
-                errorMessage = "Virhe ladattaessa TODO-tietoa: ${e.message}"
+                errorMessage = "Virhe ladattaessa TODO-listaa: ${e.message}"
             } finally {
                 isLoading = false
             }

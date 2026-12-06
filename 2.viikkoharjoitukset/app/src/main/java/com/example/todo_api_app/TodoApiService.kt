@@ -13,6 +13,9 @@ private val json = Json { ignoreUnknownKeys = true }
 interface TodoApiService {
     @GET("todos/1")
     suspend fun getTodo(): Todo
+
+    @GET("todos")
+    suspend fun getTodos(): List<Todo>
 }
 
 object TodoApi {
