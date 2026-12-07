@@ -6,55 +6,23 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.weatherapp.R
 import com.example.weatherapp.model.LocalForecastItem
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ForecastScreen(
-    onBackClick: () -> Unit
+    onBackClick: () -> Unit,
+    viewModel: ForecastViewModel = viewModel()
 ) {
-    val forecast = listOf(
-        LocalForecastItem(
-            date = "Thursday",
-            minimumTemperature = 1.0,
-            maximumTemperature = 5.0,
-            description = "Cloudy",
-            iconResource = R.drawable.weather_cloudy
-        ),
-        LocalForecastItem(
-            date = "Friday",
-            minimumTemperature = -1.0,
-            maximumTemperature = 4.0,
-            description = "Rain",
-            iconResource = R.drawable.weather_rain
-        ),
-        LocalForecastItem(
-            date = "Saturday",
-            minimumTemperature = -3.0,
-            maximumTemperature = 1.0,
-            description = "Snow",
-            iconResource = R.drawable.weather_snow
-        ),
-        LocalForecastItem(
-            date = "Sunday",
-            minimumTemperature = -2.0,
-            maximumTemperature = 3.0,
-            description = "Partly cloudy",
-            iconResource = R.drawable.weather_cloudy
-        ),
-        LocalForecastItem(
-            date = "Monday",
-            minimumTemperature = 0.0,
-            maximumTemperature = 4.0,
-            description = "Clear",
-            iconResource = R.drawable.weather_clear
-        )
-    )
+    val uiState by viewModel.uiState.collectAsState()
 
     Scaffold(
         topBar = {
@@ -73,16 +41,39 @@ fun ForecastScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            Text(
-                text = "Tampere",
-                style = MaterialTheme.typography.headlineMedium,
-                modifier = Modifier.padding(16.dp)
-            )
+            when {
+                uiState.isLoading -> {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator()
+                    }
+                }
+                uiState.errorMessage != null -> {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "Error: ${uiState.errorMessage}",
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+                uiState.forecast.isNotEmpty() -> {
+                    Text(
+                        text = "Tampere",
+                        style = MaterialTheme.typography.headlineMedium,
+                        modifier = Modifier.padding(16.dp)
+                    )
 
-            ForecastList(
-                forecast = forecast,
-                modifier = Modifier.weight(1f)
-            )
+                    ForecastList(
+                        forecast = uiState.forecast,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
         }
     }
 }

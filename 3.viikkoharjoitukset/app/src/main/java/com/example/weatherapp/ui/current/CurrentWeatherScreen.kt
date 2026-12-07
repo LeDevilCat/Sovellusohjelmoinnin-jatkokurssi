@@ -4,27 +4,22 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import com.example.weatherapp.R
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.weatherapp.model.LocalCurrentWeather
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CurrentWeatherScreen(
-    onForecastClick: () -> Unit
+    onForecastClick: () -> Unit,
+    viewModel: CurrentWeatherViewModel = viewModel()
 ) {
-    val weather = LocalCurrentWeather(
-        city = "Tampere",
-        temperature = 4.5,
-        feelsLike = 1.8,
-        description = "Partly cloudy",
-        humidity = 81,
-        windSpeed = 4.2,
-        iconResource = R.drawable.weather_cloudy
-    )
+    val uiState by viewModel.uiState.collectAsState()
 
     Scaffold(
         topBar = {
@@ -40,18 +35,46 @@ fun CurrentWeatherScreen(
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text(
-                text = weather.city,
-                style = MaterialTheme.typography.headlineMedium
-            )
+            when {
+                uiState.isLoading -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator()
+                    }
+                }
+                uiState.errorMessage != null -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "Error: ${uiState.errorMessage}",
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+                uiState.weather != null -> {
+                    val weather = uiState.weather!!
+                    Text(
+                        text = weather.city,
+                        style = MaterialTheme.typography.headlineMedium
+                    )
 
-            CurrentWeatherCard(weather = weather)
+                    CurrentWeatherCard(weather = weather)
 
-            Button(
-                onClick = onForecastClick,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("View forecast")
+                    Button(
+                        onClick = onForecastClick,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("View forecast")
+                    }
+                }
             }
         }
     }
