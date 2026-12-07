@@ -35,32 +35,42 @@ fun CurrentWeatherScreen(
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            when {
-                uiState.isLoading -> {
+            when (val state = uiState) {
+                is CurrentWeatherUiState.Initial -> {
                     Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("Valmiina lataamaan säädataa...")
+                    }
+                }
+                is CurrentWeatherUiState.Loading -> {
+                    Box(
+                        modifier = Modifier.fillMaxWidth().weight(1f),
                         contentAlignment = Alignment.Center
                     ) {
                         CircularProgressIndicator()
                     }
                 }
-                uiState.errorMessage != null -> {
+                is CurrentWeatherUiState.Error -> {
                     Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
+                        modifier = Modifier.fillMaxWidth().weight(1f),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = "Error: ${uiState.errorMessage}",
-                            color = MaterialTheme.colorScheme.error
-                        )
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = "Virhe: ${state.message}",
+                                color = MaterialTheme.colorScheme.error
+                            )
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Button(onClick = { viewModel.loadCurrentWeather() }) {
+                                Text("Yritä uudelleen")
+                            }
+                        }
                     }
                 }
-                uiState.weather != null -> {
-                    val weather = uiState.weather!!
+                is CurrentWeatherUiState.Success -> {
+                    val weather = state.weather
                     Text(
                         text = weather.city,
                         style = MaterialTheme.typography.headlineMedium

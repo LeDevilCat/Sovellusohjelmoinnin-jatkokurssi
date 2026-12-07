@@ -13,7 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.weatherapp.R
 import com.example.weatherapp.model.LocalForecastItem
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -41,8 +40,16 @@ fun ForecastScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            when {
-                uiState.isLoading -> {
+            when (val state = uiState) {
+                is ForecastUiState.Initial -> {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("Valmiina lataamaan ennustetta...")
+                    }
+                }
+                is ForecastUiState.Loading -> {
                     Box(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center
@@ -50,18 +57,24 @@ fun ForecastScreen(
                         CircularProgressIndicator()
                     }
                 }
-                uiState.errorMessage != null -> {
+                is ForecastUiState.Error -> {
                     Box(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = "Error: ${uiState.errorMessage}",
-                            color = MaterialTheme.colorScheme.error
-                        )
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = "Virhe: ${state.message}",
+                                color = MaterialTheme.colorScheme.error
+                            )
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Button(onClick = { viewModel.loadForecast() }) {
+                                Text("Yritä uudelleen")
+                            }
+                        }
                     }
                 }
-                uiState.forecast.isNotEmpty() -> {
+                is ForecastUiState.Success -> {
                     Text(
                         text = "Tampere",
                         style = MaterialTheme.typography.headlineMedium,
@@ -69,7 +82,7 @@ fun ForecastScreen(
                     )
 
                     ForecastList(
-                        forecast = uiState.forecast,
+                        forecast = state.forecast,
                         modifier = Modifier.weight(1f)
                     )
                 }

@@ -10,14 +10,15 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-data class CurrentWeatherUiState(
-    val weather: LocalCurrentWeather? = null,
-    val isLoading: Boolean = false,
-    val errorMessage: String? = null
-)
+sealed interface CurrentWeatherUiState {
+    object Initial : CurrentWeatherUiState
+    object Loading : CurrentWeatherUiState
+    data class Success(val weather: LocalCurrentWeather) : CurrentWeatherUiState
+    data class Error(val message: String) : CurrentWeatherUiState
+}
 
 class CurrentWeatherViewModel : ViewModel() {
-    private val _uiState = MutableStateFlow(CurrentWeatherUiState())
+    private val _uiState = MutableStateFlow<CurrentWeatherUiState>(CurrentWeatherUiState.Initial)
     val uiState: StateFlow<CurrentWeatherUiState> = _uiState.asStateFlow()
 
     init {
@@ -26,22 +27,22 @@ class CurrentWeatherViewModel : ViewModel() {
 
     fun loadCurrentWeather() {
         viewModelScope.launch {
-            _uiState.value = CurrentWeatherUiState(isLoading = true)
-            delay(300) // Simuloidaan lyhyt vive
-            val testData = LocalCurrentWeather(
-                city = "Tampere",
-                temperature = 4.5,
-                feelsLike = 1.8,
-                description = "Partly cloudy",
-                humidity = 81,
-                windSpeed = 4.2,
-                iconResource = R.drawable.weather_cloudy
-            )
-            _uiState.value = CurrentWeatherUiState(
-                weather = testData,
-                isLoading = false,
-                errorMessage = null
-            )
+            _uiState.value = CurrentWeatherUiState.Loading
+            delay(1500) // Simuloidaan verkkokutsun viivettä
+            try {
+                val testData = LocalCurrentWeather(
+                    city = "Tampere",
+                    temperature = 4.5,
+                    feelsLike = 1.8,
+                    description = "Partly cloudy",
+                    humidity = 81,
+                    windSpeed = 4.2,
+                    iconResource = R.drawable.weather_cloudy
+                )
+                _uiState.value = CurrentWeatherUiState.Success(testData)
+            } catch (e: Exception) {
+                _uiState.value = CurrentWeatherUiState.Error("Epäonnistui sään lataamisessa")
+            }
         }
     }
 }
