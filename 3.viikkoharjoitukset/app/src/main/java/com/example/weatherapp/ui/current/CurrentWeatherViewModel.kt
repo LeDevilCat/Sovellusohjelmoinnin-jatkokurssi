@@ -2,9 +2,10 @@ package com.example.weatherapp.ui.current
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.weatherapp.R
+import com.example.weatherapp.BuildConfig
 import com.example.weatherapp.model.LocalCurrentWeather
-import kotlinx.coroutines.delay
+import com.example.weatherapp.model.mapIconToResource
+import com.example.weatherapp.network.RetrofitInstance
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,20 +29,50 @@ class CurrentWeatherViewModel : ViewModel() {
     fun loadCurrentWeather() {
         viewModelScope.launch {
             _uiState.value = CurrentWeatherUiState.Loading
-            delay(1500) // Simuloidaan verkkokutsun viivettä
             try {
-                val testData = LocalCurrentWeather(
-                    city = "Tampere",
-                    temperature = 4.5,
-                    feelsLike = 1.8,
-                    description = "Partly cloudy",
-                    humidity = 81,
-                    windSpeed = 4.2,
-                    iconResource = R.drawable.weather_cloudy
-                )
-                _uiState.value = CurrentWeatherUiState.Success(testData)
+                val apiKey = BuildConfig.OPEN_WEATHER_API_KEY
+                val weather = if (apiKey != "demo_key" && apiKey.isNotBlank() && apiKey != "oma_api_avain_tahan") {
+                    val dto = RetrofitInstance.weatherApi.getWeather(
+                        latitude = 61.4978,
+                        longitude = 23.7610,
+                        apiKey = apiKey
+                    )
+                    val desc = dto.weather?.firstOrNull()?.description?.replaceFirstChar { it.uppercase() } ?: "Clear"
+                    LocalCurrentWeather(
+                        city = dto.name ?: "Tampere",
+                        temperature = dto.main?.temp ?: 0.0,
+                        feelsLike = dto.main?.feelsLike ?: 0.0,
+                        description = desc,
+                        humidity = dto.main?.humidity ?: 0,
+                        windSpeed = dto.wind?.speed ?: 0.0,
+                        iconResource = mapIconToResource(desc)
+                    )
+                } else {
+                    val om = RetrofitInstance.weatherApi.getOpenMeteoWeather()
+                    val cur = om.current ?: throw Exception("Säädata ei ole saatavilla")
+                    val desc = when (cur.weatherCode) {
+                        0 -> "Clear sky"
+                        1, 2 -> "Partly cloudy"
+                        3 -> "Overcast"
+                        61, 63, 65 -> "Rain"
+                        71, 73, 75 -> "Snow"
+                        else -> "Partly cloudy"
+                    }
+                    LocalCurrentWeather(
+                        city = "Tampere",
+                        temperature = cur.temperature,
+                        feelsLike = cur.apparentTemperature,
+                        description = desc,
+                        humidity = cur.relativeHumidity,
+                        windSpeed = cur.windSpeed,
+                        iconResource = mapIconToResource(desc)
+                    )
+                }
+                _uiState.value = CurrentWeatherUiState.Success(weather)
             } catch (e: Exception) {
-                _uiState.value = CurrentWeatherUiState.Error("Epäonnistui sään lataamisessa")
+                _uiState.value = CurrentWeatherUiState.Error(
+                    e.localizedMessage ?: "Verkkokutsu epäonnistui"
+                )
             }
         }
     }
