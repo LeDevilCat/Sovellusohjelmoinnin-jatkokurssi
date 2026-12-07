@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -18,9 +19,14 @@ import com.example.weatherapp.model.LocalForecastItem
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ForecastScreen(
+    city: String,
     onBackClick: () -> Unit,
     viewModel: ForecastViewModel = viewModel()
 ) {
+    LaunchedEffect(city) {
+        viewModel.fetchForecast(city)
+    }
+
     val uiState by viewModel.uiState.collectAsState()
 
     Scaffold(
@@ -68,7 +74,7 @@ fun ForecastScreen(
                                 color = MaterialTheme.colorScheme.error
                             )
                             Spacer(modifier = Modifier.height(16.dp))
-                            Button(onClick = { viewModel.loadForecast() }) {
+                            Button(onClick = { viewModel.fetchForecast(city) }) {
                                 Text("Yritä uudelleen")
                             }
                         }
@@ -76,7 +82,7 @@ fun ForecastScreen(
                 }
                 is ForecastUiState.Success -> {
                     Text(
-                        text = "Tampere",
+                        text = state.city,
                         style = MaterialTheme.typography.headlineMedium,
                         modifier = Modifier.padding(16.dp)
                     )

@@ -18,7 +18,7 @@ import java.util.Locale
 sealed interface ForecastUiState {
     object Initial : ForecastUiState
     object Loading : ForecastUiState
-    data class Success(val forecast: List<LocalForecastItem>) : ForecastUiState
+    data class Success(val city: String, val forecast: List<LocalForecastItem>) : ForecastUiState
     data class Error(val message: String) : ForecastUiState
 }
 
@@ -26,11 +26,7 @@ class ForecastViewModel : ViewModel() {
     private val _uiState = MutableStateFlow<ForecastUiState>(ForecastUiState.Initial)
     val uiState: StateFlow<ForecastUiState> = _uiState.asStateFlow()
 
-    init {
-        loadForecast()
-    }
-
-    fun loadForecast() {
+    fun fetchForecast(cityName: String) {
         viewModelScope.launch {
             _uiState.value = ForecastUiState.Loading
             try {
@@ -63,8 +59,18 @@ class ForecastViewModel : ViewModel() {
                         )
                     }
                 } else {
-                    val om = RetrofitInstance.weatherApi.getOpenMeteoWeather()
+                    val geo = try {
+                        RetrofitInstance.weatherApi.getGeocoding(name = cityName)
+                    } catch (e: Exception) { null }
+
+                    val lat = geo?.results?.firstOrNull()?.latitude ?: 61.4978
+                    val lon = geo?.results?.firstOrNull()?.longitude ?: 23.7610
+                    val resolvedName = geo?.results?.firstOrNull()?.name ?: cityName
+
+                    val url = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto"
+                    val om = RetrofitInstance.weatherApi.getOpenMeteoWeatherForLocation(url)
                     val daily = om.daily ?: throw Exception("Ennustedata ei ole saatavilla")
+
                     for (i in 0 until daily.time.size) {
                         val dateStr = daily.time[i]
                         val dayName = try {
@@ -92,8 +98,10 @@ class ForecastViewModel : ViewModel() {
                             )
                         )
                     }
+                    _uiState.value = ForecastUiState.Success(city = resolvedName, forecast = items)
+                    return@launch
                 }
-                _uiState.value = ForecastUiState.Success(items)
+                _uiState.value = ForecastUiState.Success(city = cityName, forecast = items)
             } catch (e: Exception) {
                 _uiState.value = ForecastUiState.Error(
                     e.localizedMessage ?: "Verkkokutsu epäonnistui"

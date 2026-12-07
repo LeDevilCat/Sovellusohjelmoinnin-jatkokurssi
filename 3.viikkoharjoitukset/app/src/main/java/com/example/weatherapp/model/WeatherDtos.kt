@@ -5,6 +5,19 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
+data class GeocodingResponse(
+    val results: List<GeocodeLocation>? = null
+)
+
+@Serializable
+data class GeocodeLocation(
+    val name: String,
+    val latitude: Double,
+    val longitude: Double,
+    val country: String? = null
+)
+
+@Serializable
 data class OpenWeatherCurrentDto(
     val name: String? = null,
     val main: OpenWeatherMainDto? = null,

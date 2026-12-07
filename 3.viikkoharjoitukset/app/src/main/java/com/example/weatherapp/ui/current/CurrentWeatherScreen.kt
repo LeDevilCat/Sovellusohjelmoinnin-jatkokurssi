@@ -16,7 +16,7 @@ import com.example.weatherapp.model.LocalCurrentWeather
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CurrentWeatherScreen(
-    onForecastClick: () -> Unit,
+    onForecastClick: (String) -> Unit,
     viewModel: CurrentWeatherViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -79,7 +79,7 @@ fun CurrentWeatherScreen(
                     CurrentWeatherCard(weather = weather)
 
                     Button(
-                        onClick = onForecastClick,
+                        onClick = { onForecastClick(weather.city) },
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text("View forecast")
