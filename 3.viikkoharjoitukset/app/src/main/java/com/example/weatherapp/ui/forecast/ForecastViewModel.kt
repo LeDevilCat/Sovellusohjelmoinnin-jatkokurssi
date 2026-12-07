@@ -14,6 +14,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
+import kotlin.math.roundToInt
 
 sealed interface ForecastUiState {
     object Initial : ForecastUiState
@@ -48,11 +49,13 @@ class ForecastViewModel : ViewModel() {
                         } catch (e: Exception) {
                             rawDate
                         }
+                        val rawMin = itemDto.main?.tempMin ?: 0.0
+                        val rawMax = itemDto.main?.tempMax ?: 0.0
                         items.add(
                             LocalForecastItem(
                                 date = dayName,
-                                minimumTemperature = itemDto.main?.tempMin ?: 0.0,
-                                maximumTemperature = itemDto.main?.tempMax ?: 0.0,
+                                minimumTemperature = (rawMin * 10).roundToInt() / 10.0,
+                                maximumTemperature = (rawMax * 10).roundToInt() / 10.0,
                                 description = desc,
                                 iconResource = mapIconToResource(desc)
                             )
@@ -80,6 +83,8 @@ class ForecastViewModel : ViewModel() {
                             dateStr
                         }
                         val code = daily.weatherCode.getOrNull(i) ?: 0
+                        val rawMin = daily.minTemp.getOrNull(i) ?: 0.0
+                        val rawMax = daily.maxTemp.getOrNull(i) ?: 0.0
                         val desc = when (code) {
                             0 -> "Clear"
                             1, 2 -> "Partly cloudy"
@@ -91,17 +96,19 @@ class ForecastViewModel : ViewModel() {
                         items.add(
                             LocalForecastItem(
                                 date = dayName,
-                                minimumTemperature = daily.minTemp.getOrNull(i) ?: 0.0,
-                                maximumTemperature = daily.maxTemp.getOrNull(i) ?: 0.0,
+                                minimumTemperature = (rawMin * 10).roundToInt() / 10.0,
+                                maximumTemperature = (rawMax * 10).roundToInt() / 10.0,
                                 description = desc,
                                 iconResource = mapIconToResource(desc)
                             )
                         )
                     }
-                    _uiState.value = ForecastUiState.Success(city = resolvedName, forecast = items)
+                    // Rajataan ennustelista 5 ensimmäiseen päivään (.take(5))
+                    _uiState.value = ForecastUiState.Success(city = resolvedName, forecast = items.take(5))
                     return@launch
                 }
-                _uiState.value = ForecastUiState.Success(city = cityName, forecast = items)
+                // Rajataan ennustelista 5 ensimmäiseen päivään (.take(5))
+                _uiState.value = ForecastUiState.Success(city = cityName, forecast = items.take(5))
             } catch (e: Exception) {
                 _uiState.value = ForecastUiState.Error(
                     e.localizedMessage ?: "Verkkokutsu epäonnistui"

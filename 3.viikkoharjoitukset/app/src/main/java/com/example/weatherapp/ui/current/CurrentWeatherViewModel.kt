@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 sealed interface CurrentWeatherUiState {
     object Initial : CurrentWeatherUiState
@@ -38,13 +39,16 @@ class CurrentWeatherViewModel : ViewModel() {
                         apiKey = apiKey
                     )
                     val desc = dto.weather?.firstOrNull()?.description?.replaceFirstChar { it.uppercase() } ?: "Clear"
+                    val rawTemp = dto.main?.temp ?: 0.0
+                    val rawFeels = dto.main?.feelsLike ?: 0.0
+                    val rawWind = dto.wind?.speed ?: 0.0
                     LocalCurrentWeather(
                         city = dto.name ?: "Tampere",
-                        temperature = dto.main?.temp ?: 0.0,
-                        feelsLike = dto.main?.feelsLike ?: 0.0,
+                        temperature = (rawTemp * 10).roundToInt() / 10.0,
+                        feelsLike = (rawFeels * 10).roundToInt() / 10.0,
                         description = desc,
                         humidity = dto.main?.humidity ?: 0,
-                        windSpeed = dto.wind?.speed ?: 0.0,
+                        windSpeed = (rawWind * 10).roundToInt() / 10.0,
                         iconResource = mapIconToResource(desc)
                     )
                 } else {
@@ -60,11 +64,11 @@ class CurrentWeatherViewModel : ViewModel() {
                     }
                     LocalCurrentWeather(
                         city = "Tampere",
-                        temperature = cur.temperature,
-                        feelsLike = cur.apparentTemperature,
+                        temperature = (cur.temperature * 10).roundToInt() / 10.0,
+                        feelsLike = (cur.apparentTemperature * 10).roundToInt() / 10.0,
                         description = desc,
                         humidity = cur.relativeHumidity,
-                        windSpeed = cur.windSpeed,
+                        windSpeed = (cur.windSpeed * 10).roundToInt() / 10.0,
                         iconResource = mapIconToResource(desc)
                     )
                 }
