@@ -3,22 +3,28 @@ package com.example.weatherapp.ui.current
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.weatherapp.R
 import com.example.weatherapp.model.LocalCurrentWeather
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CurrentWeatherScreen(
-    onForecastClick: (String) -> Unit,
-    viewModel: CurrentWeatherViewModel = viewModel()
+    onForecastClick: () -> Unit
 ) {
-    val uiState by viewModel.uiState.collectAsState()
-    var searchInput by remember { mutableStateOf("") }
+    val weather = LocalCurrentWeather(
+        city = "Tampere",
+        temperature = 4.5,
+        feelsLike = 1.8,
+        description = "Partly cloudy",
+        humidity = 81,
+        windSpeed = 4.2,
+        iconResource = R.drawable.weather_cloudy
+    )
 
     Scaffold(
         topBar = {
@@ -32,104 +38,32 @@ fun CurrentWeatherScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
+            Text(
+                text = weather.city,
+                style = MaterialTheme.typography.headlineMedium
+            )
+
+            CurrentWeatherCard(weather = weather)
+
+            Button(
+                onClick = onForecastClick,
+                modifier = Modifier.fillMaxWidth()
             ) {
-                OutlinedTextField(
-                    value = searchInput,
-                    onValueChange = { searchInput = it },
-                    label = { Text("City name") },
-                    placeholder = { Text("e.g. Tampere") },
-                    singleLine = true,
-                    modifier = Modifier.weight(1f)
-                )
-                Button(
-                    onClick = {
-                        if (searchInput.isNotBlank()) {
-                            viewModel.fetchCurrentWeather(searchInput.trim())
-                        }
-                    }
-                ) {
-                    Text("Search")
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly
-            ) {
-                listOf("Tampere", "Helsinki", "Oulu", "Turku").forEach { city ->
-                    FilterChip(
-                        selected = false,
-                        onClick = {
-                            searchInput = city
-                            viewModel.fetchCurrentWeather(city)
-                        },
-                        label = { Text(city) }
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            when (val state = uiState) {
-                is CurrentWeatherUiState.Initial,
-                is CurrentWeatherUiState.Loading -> {
-                    Box(
-                        modifier = Modifier.fillMaxWidth().weight(1f),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator()
-                    }
-                }
-                is CurrentWeatherUiState.Error -> {
-                    Box(
-                        modifier = Modifier.fillMaxWidth().weight(1f),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                text = "Error: ${state.message}",
-                                color = MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.bodyLarge
-                            )
-                            Spacer(modifier = Modifier.height(16.dp))
-                            Button(onClick = { viewModel.fetchCurrentWeather("Tampere") }) {
-                                Text("Retry")
-                            }
-                        }
-                    }
-                }
-                is CurrentWeatherUiState.Success -> {
-                    val weather = state.weather
-                    Text(
-                        text = weather.city,
-                        style = MaterialTheme.typography.headlineMedium,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    CurrentWeatherCard(weather = weather)
-
-                    Button(
-                        onClick = { onForecastClick(weather.city) },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("View forecast for ${weather.city}")
-                    }
-                }
+                Text("View forecast")
             }
         }
     }
 }
 
 @Composable
-fun CurrentWeatherCard(weather: LocalCurrentWeather) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+fun CurrentWeatherCard(
+    weather: LocalCurrentWeather
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth()
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -180,8 +114,13 @@ fun CurrentWeatherCard(weather: LocalCurrentWeather) {
 }
 
 @Composable
-private fun WeatherValue(label: String, value: String) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+private fun WeatherValue(
+    label: String,
+    value: String
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
         Text(
             text = value,
             style = MaterialTheme.typography.titleMedium

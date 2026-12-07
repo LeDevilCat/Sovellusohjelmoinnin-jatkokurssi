@@ -6,28 +6,55 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.weatherapp.R
 import com.example.weatherapp.model.LocalForecastItem
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ForecastScreen(
-    city: String,
-    onBackClick: () -> Unit,
-    viewModel: ForecastViewModel = viewModel()
+    onBackClick: () -> Unit
 ) {
-    LaunchedEffect(city) {
-        viewModel.fetchForecast(city)
-    }
-
-    val uiState by viewModel.uiState.collectAsState()
+    val forecast = listOf(
+        LocalForecastItem(
+            date = "Thursday",
+            minimumTemperature = 1.0,
+            maximumTemperature = 5.0,
+            description = "Cloudy",
+            iconResource = R.drawable.weather_cloudy
+        ),
+        LocalForecastItem(
+            date = "Friday",
+            minimumTemperature = -1.0,
+            maximumTemperature = 4.0,
+            description = "Rain",
+            iconResource = R.drawable.weather_rain
+        ),
+        LocalForecastItem(
+            date = "Saturday",
+            minimumTemperature = -3.0,
+            maximumTemperature = 1.0,
+            description = "Snow",
+            iconResource = R.drawable.weather_snow
+        ),
+        LocalForecastItem(
+            date = "Sunday",
+            minimumTemperature = -2.0,
+            maximumTemperature = 3.0,
+            description = "Partly cloudy",
+            iconResource = R.drawable.weather_cloudy
+        ),
+        LocalForecastItem(
+            date = "Monday",
+            minimumTemperature = 0.0,
+            maximumTemperature = 4.0,
+            description = "Clear",
+            iconResource = R.drawable.weather_clear
+        )
+    )
 
     Scaffold(
         topBar = {
@@ -46,47 +73,16 @@ fun ForecastScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            when (val state = uiState) {
-                is ForecastUiState.Initial,
-                is ForecastUiState.Loading -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator()
-                    }
-                }
-                is ForecastUiState.Error -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                text = "Error: ${state.message}",
-                                color = MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.bodyLarge
-                            )
-                            Spacer(modifier = Modifier.height(16.dp))
-                            Button(onClick = { viewModel.fetchForecast(city) }) {
-                                Text("Retry")
-                            }
-                        }
-                    }
-                }
-                is ForecastUiState.Success -> {
-                    Text(
-                        text = state.city,
-                        style = MaterialTheme.typography.headlineMedium,
-                        modifier = Modifier.padding(16.dp)
-                    )
+            Text(
+                text = "Tampere",
+                style = MaterialTheme.typography.headlineMedium,
+                modifier = Modifier.padding(16.dp)
+            )
 
-                    ForecastList(
-                        forecast = state.forecast,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
+            ForecastList(
+                forecast = forecast,
+                modifier = Modifier.weight(1f)
+            )
         }
     }
 }
@@ -112,8 +108,12 @@ fun ForecastList(
 }
 
 @Composable
-fun ForecastCard(item: LocalForecastItem) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+fun ForecastCard(
+    item: LocalForecastItem
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth()
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()

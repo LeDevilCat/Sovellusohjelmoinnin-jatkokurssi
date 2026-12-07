@@ -1,11 +1,9 @@
 package com.example.weatherapp
 
 import androidx.compose.runtime.Composable
-import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.navArgument
 import com.example.weatherapp.ui.current.CurrentWeatherScreen
 import com.example.weatherapp.ui.forecast.ForecastScreen
 
@@ -19,21 +17,14 @@ fun WeatherApp() {
     ) {
         composable("current") {
             CurrentWeatherScreen(
-                onForecastClick = { cityName ->
-                    navController.navigate("forecast/$cityName")
+                onForecastClick = {
+                    navController.navigate("forecast")
                 }
             )
         }
 
-        composable(
-            route = "forecast/{city}",
-            arguments = listOf(
-                navArgument("city") { type = NavType.StringType }
-            )
-        ) { backStackEntry ->
-            val city = backStackEntry.arguments?.getString("city") ?: "Tampere"
+        composable("forecast") {
             ForecastScreen(
-                city = city,
                 onBackClick = {
                     navController.popBackStack()
                 }
