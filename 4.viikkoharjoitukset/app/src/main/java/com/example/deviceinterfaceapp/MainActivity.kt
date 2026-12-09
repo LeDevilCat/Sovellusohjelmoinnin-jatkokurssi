@@ -20,10 +20,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -33,14 +31,17 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,11 +49,22 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
 import com.example.deviceinterfaceapp.ui.theme.DeviceInterfaceAppTheme
 import com.google.android.gms.location.LocationServices
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+
+// DataStore-laajennusominaisuus
+private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "user_preferences")
+private val SAVED_CITY_KEY = stringPreferencesKey("saved_city")
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -88,6 +100,10 @@ fun MainContentScreen(modifier: Modifier = Modifier) {
         HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
         LocationSection()
+
+        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+
+        DataStoreSection()
     }
 }
 
@@ -422,6 +438,89 @@ fun LocationSection() {
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(text = "HAE SIJAINTI")
+        }
+    }
+}
+
+@Composable
+fun DataStoreSection() {
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+
+    // Luetaan tallennettu arvo DataStoresta Flow'n kautta
+    val savedCityFlow = remember(context) {
+        context.dataStore.data.map { preferences ->
+            preferences[SAVED_CITY_KEY] ?: ""
+        }
+    }
+    val savedCity by savedCityFlow.collectAsState(initial = "")
+
+    var inputCityText by remember { mutableStateOf("") }
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = "Pysyvä tallennus (Preferences DataStore)",
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(bottom = 12.dp)
+        )
+
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 12.dp),
+            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.secondaryContainer
+            )
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "Tallennettu kaupunki DataStoressa:",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                )
+                Text(
+                    text = if (savedCity.isNotEmpty()) savedCity else "Ei tallennettua kaupunkia vielä",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = if (savedCity.isNotEmpty()) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.outline
+                )
+            }
+        }
+
+        OutlinedTextField(
+            value = inputCityText,
+            onValueChange = { inputCityText = it },
+            label = { Text("Syötä kaupungin nimi (esim. Tampere)") },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 8.dp),
+            singleLine = true
+        )
+
+        Button(
+            onClick = {
+                if (inputCityText.isNotBlank()) {
+                    val cityToSave = inputCityText.trim()
+                    coroutineScope.launch {
+                        context.dataStore.edit { preferences ->
+                            preferences[SAVED_CITY_KEY] = cityToSave
+                        }
+                    }
+                    Toast.makeText(context, "Kaupunki tallennettu DataStoreen!", Toast.LENGTH_SHORT).show()
+                }
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(text = "TALLENNA DATASTOREEN")
         }
     }
 }
