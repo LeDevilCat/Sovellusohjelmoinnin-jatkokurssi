@@ -1,122 +1,249 @@
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  runApp(const MyApp());
+  runApp(const WeatherApp());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class WeatherApp extends StatelessWidget {
+  const WeatherApp({super.key});
 
-  // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Flutter Demo',
+      title: 'Weather Card',
+      debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: Colors.deepPurple,
+          brightness: Brightness.light,
+        ),
       ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
+      darkTheme: ThemeData(
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: Colors.deepPurple,
+          brightness: Brightness.dark,
+        ),
+      ),
+      home: const WeatherHomePage(),
     );
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
+class WeatherHomePage extends StatefulWidget {
+  const WeatherHomePage({super.key});
 
   @override
-  State<MyHomePage> createState() => _MyHomePageState();
+  State<WeatherHomePage> createState() => _WeatherHomePageState();
 }
 
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
+class _WeatherHomePageState extends State<WeatherHomePage> {
+  final TextEditingController _cityController = TextEditingController();
+  String _searchedCity = 'Helsinki';
 
-  void _incrementCounter() {
-    setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
-    });
+  @override
+  void dispose() {
+    _cityController.dispose();
+    super.dispose();
+  }
+
+  void _updateCity() {
+    final input = _cityController.text.trim();
+    if (input.isNotEmpty) {
+      setState(() {
+        _searchedCity = input;
+      });
+    }
+  }
+
+  WeatherInfo _getWeatherForCity(String city) {
+    final normalized = city.trim().toLowerCase();
+    switch (normalized) {
+      case 'helsinki':
+        return WeatherInfo(
+          cityName: 'Helsinki',
+          temperature: 18,
+          condition: 'Aurinkoista',
+          icon: Icons.wb_sunny,
+          humidity: 55,
+          windSpeed: 4.2,
+        );
+      case 'tampere':
+        return WeatherInfo(
+          cityName: 'Tampere',
+          temperature: 15,
+          condition: 'Pilvistä',
+          icon: Icons.cloud,
+          humidity: 65,
+          windSpeed: 3.5,
+        );
+      case 'turku':
+        return WeatherInfo(
+          cityName: 'Turku',
+          temperature: 17,
+          condition: 'Puolipilvistä',
+          icon: Icons.cloud_queue,
+          humidity: 60,
+          windSpeed: 5.0,
+        );
+      case 'oulu':
+        return WeatherInfo(
+          cityName: 'Oulu',
+          temperature: 12,
+          condition: 'Sadekuroja',
+          icon: Icons.water_drop,
+          humidity: 80,
+          windSpeed: 6.1,
+        );
+      case 'rovaniemi':
+        return WeatherInfo(
+          cityName: 'Rovaniemi',
+          temperature: 5,
+          condition: 'Lumisadetta',
+          icon: Icons.ac_unit,
+          humidity: 85,
+          windSpeed: 4.8,
+        );
+      default:
+        final hash = city.hashCode.abs();
+        final temp = (hash % 30) - 5;
+        final conditions = [
+          ('Aurinkoista', Icons.wb_sunny),
+          ('Puolipilvistä', Icons.cloud_queue),
+          ('Pilvistä', Icons.cloud),
+          ('Sadekuroja', Icons.water_drop),
+          ('Ukkosta', Icons.thunderstorm),
+        ];
+        final picked = conditions[hash % conditions.length];
+        return WeatherInfo(
+          cityName: city,
+          temperature: temp,
+          condition: picked.$1,
+          icon: picked.$2,
+          humidity: 40 + (hash % 50),
+          windSpeed: 1.0 + ((hash % 100) / 10.0),
+        );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
+    final weather = _getWeatherForCity(_searchedCity);
+
     return Scaffold(
       appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
+        title: const Text('Weather Card'),
+        centerTitle: true,
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
       ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16.0),
         child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: .center,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('You have pushed the button this many times:'),
-            Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _cityController,
+                    decoration: const InputDecoration(
+                      labelText: 'Kaupungin nimi',
+                      hintText: 'Syötä kaupunki (esim. Tampere)',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.location_city),
+                    ),
+                    onSubmitted: (_) => _updateCity(),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                FilledButton.icon(
+                  onPressed: _updateCity,
+                  icon: const Icon(Icons.search),
+                  label: const Text('Hae'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+            Card(
+              elevation: 4,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(24.0),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      weather.cityName,
+                      style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                    ),
+                    const SizedBox(height: 12),
+                    Icon(
+                      weather.icon,
+                      size: 72,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      '${weather.temperature}°C',
+                      style: Theme.of(context).textTheme.displaySmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      weather.condition,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const Divider(height: 32),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.water_drop_outlined, size: 20),
+                            const SizedBox(width: 4),
+                            Text('Kosteus: ${weather.humidity}%'),
+                          ],
+                        ),
+                        Row(
+                          children: [
+                            const Icon(Icons.air, size: 20),
+                            const SizedBox(width: 4),
+                            Text('Tuuli: ${weather.windSpeed.toStringAsFixed(1)} m/s'),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
             ),
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
-      ),
     );
   }
+}
+
+class WeatherInfo {
+  final String cityName;
+  final int temperature;
+  final String condition;
+  final IconData icon;
+  final int humidity;
+  final double windSpeed;
+
+  WeatherInfo({
+    required this.cityName,
+    required this.temperature,
+    required this.condition,
+    required this.icon,
+    required this.humidity,
+    required this.windSpeed,
+  });
 }
