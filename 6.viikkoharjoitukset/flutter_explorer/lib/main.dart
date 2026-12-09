@@ -165,63 +165,77 @@ class _WeatherHomePageState extends State<WeatherHomePage> {
               ],
             ),
             const SizedBox(height: 24),
-            Card(
-              elevation: 4,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(24.0),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
+            WeatherCard(weather: weather),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class WeatherCard extends StatelessWidget {
+  final WeatherInfo weather;
+
+  const WeatherCard({
+    super.key,
+    required this.weather,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      elevation: 4,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(24.0),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              weather.cityName,
+              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+            ),
+            const SizedBox(height: 12),
+            Icon(
+              weather.icon,
+              size: 72,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              '${weather.temperature}°C',
+              style: Theme.of(context).textTheme.displaySmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              weather.condition,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const Divider(height: 32),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                Row(
                   children: [
-                    Text(
-                      weather.cityName,
-                      style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                    ),
-                    const SizedBox(height: 12),
-                    Icon(
-                      weather.icon,
-                      size: 72,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      '${weather.temperature}°C',
-                      style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      weather.condition,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const Divider(height: 32),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
-                      children: [
-                        Row(
-                          children: [
-                            const Icon(Icons.water_drop_outlined, size: 20),
-                            const SizedBox(width: 4),
-                            Text('Kosteus: ${weather.humidity}%'),
-                          ],
-                        ),
-                        Row(
-                          children: [
-                            const Icon(Icons.air, size: 20),
-                            const SizedBox(width: 4),
-                            Text('Tuuli: ${weather.windSpeed.toStringAsFixed(1)} m/s'),
-                          ],
-                        ),
-                      ],
-                    ),
+                    const Icon(Icons.water_drop_outlined, size: 20),
+                    const SizedBox(width: 4),
+                    Text('Kosteus: ${weather.humidity}%'),
                   ],
                 ),
-              ),
+                Row(
+                  children: [
+                    const Icon(Icons.air, size: 20),
+                    const SizedBox(width: 4),
+                    Text('Tuuli: ${weather.windSpeed.toStringAsFixed(1)} m/s'),
+                  ],
+                ),
+              ],
             ),
           ],
         ),
