@@ -41,6 +41,7 @@ class WeatherHomePage extends StatefulWidget {
 class _WeatherHomePageState extends State<WeatherHomePage> {
   final TextEditingController _cityController = TextEditingController();
   String _searchedCity = 'Helsinki';
+  bool _useFahrenheit = false;
 
   @override
   void dispose() {
@@ -164,8 +165,27 @@ class _WeatherHomePageState extends State<WeatherHomePage> {
                 ),
               ],
             ),
-            const SizedBox(height: 24),
-            WeatherCard(weather: weather),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                const Text('°C', style: TextStyle(fontWeight: FontWeight.bold)),
+                Switch(
+                  value: _useFahrenheit,
+                  onChanged: (value) {
+                    setState(() {
+                      _useFahrenheit = value;
+                    });
+                  },
+                ),
+                const Text('°F', style: TextStyle(fontWeight: FontWeight.bold)),
+              ],
+            ),
+            const SizedBox(height: 12),
+            WeatherCard(
+              weather: weather,
+              useFahrenheit: _useFahrenheit,
+            ),
           ],
         ),
       ),
@@ -175,11 +195,22 @@ class _WeatherHomePageState extends State<WeatherHomePage> {
 
 class WeatherCard extends StatelessWidget {
   final WeatherInfo weather;
+  final bool useFahrenheit;
 
   const WeatherCard({
     super.key,
     required this.weather,
+    this.useFahrenheit = false,
   });
+
+  int get _displayedTemperature {
+    if (useFahrenheit) {
+      return ((weather.temperature * 9 / 5) + 32).round();
+    }
+    return weather.temperature;
+  }
+
+  String get _unitSymbol => useFahrenheit ? '°F' : '°C';
 
   @override
   Widget build(BuildContext context) {
@@ -207,7 +238,7 @@ class WeatherCard extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              '${weather.temperature}°C',
+              '$_displayedTemperature$_unitSymbol',
               style: Theme.of(context).textTheme.displaySmall?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
